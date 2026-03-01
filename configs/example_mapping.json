@@ -1,0 +1,14 @@
+{
+  "field_mappings": {
+    "Summary": {"target_field": "Name", "type": "title"},
+    "Status": {"target_field": "Status", "type": "select"},
+    "Labels": {"target_field": "Tags", "type": "multi_select"},
+    "Assignee": {"target_field": "Assignee", "type": "text"},
+    "Priority": {"target_field": "Priority", "type": "select"},
+    "Description": {"target_field": "Description", "type": "rich_text"},
+    "Issue key": {"target_field": "Jira Key", "type": "text"},
+    "Created": {"target_field": "Created Date", "type": "date"},
+    "Updated": {"target_field": "Updated Date", "type": "date"}
+  },
+  "include_unmapped": false
+}
