@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jira-csv-parser"
+version = "0.1.0"
+description = "Convert Jira CSV exports to structured JSON for Notion imports and Jira bulk updates"
+requires-python = ">=3.11"
+license = "MIT"
+
+[project.scripts]
+jira-csv-parse = "jira_csv_parser.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

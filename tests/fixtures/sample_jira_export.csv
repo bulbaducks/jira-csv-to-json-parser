@@ -1,0 +1,9 @@
+Issue key,Issue id,Issue Type,Summary,Status,Priority,Assignee,Reporter,Created,Updated,Description,Labels,Labels,Labels,Component/s,Component/s,Fix Version/s,Sprint,Comment,Comment,Custom field (Story Points),Custom field (Epic Link),Outward issue link (Blocks)
+PROJ-1,10001,Bug,"Login page throws 500 error on submit",Open,High,john.doe@example.com,jane.smith@example.com,01/Jan/24 10:00 AM,15/Jan/24 3:30 PM,"When clicking the login button, the page returns a 500 Internal Server Error.
+Steps to reproduce:
+1. Go to /login
+2. Enter valid credentials
+3. Click Submit",backend,authentication,,API,,,Sprint 5,"10/Jan/24 2:00 PM;jane.smith@example.com;Investigating the root cause","15/Jan/24 3:00 PM;john.doe@example.com;Found the issue - null pointer in auth service",5,PROJ-100,PROJ-3
+PROJ-2,10002,Story,"Add dark mode toggle to settings",In Progress,Medium,alice.wang@example.com,bob.jones@example.com,05/Jan/24 9:00 AM,20/Jan/24 11:00 AM,"As a user, I want to toggle dark mode in settings so that I can reduce eye strain.",frontend,ui,design,UI,,v2.1,"Sprint 5, Sprint 6","08/Jan/24 10:00 AM;bob.jones@example.com;Prioritized for Q1",,8,PROJ-101,
+PROJ-3,10003,Task,"Update API documentation for v2 endpoints",Done,Low,john.doe@example.com,john.doe@example.com,03/Jan/24 2:00 PM,10/Jan/24 5:00 PM,Update all API docs to reflect v2 endpoint changes.,docs,,,Documentation,,v2.0,Sprint 4,,,3,,
+PROJ-4,10004,Bug,"Search results pagination broken on mobile",Open,Critical,alice.wang@example.com,jane.smith@example.com,12/Jan/24 8:30 AM,12/Jan/24 8:30 AM,"Pagination controls overlap on mobile viewports under 375px width.",frontend,mobile,bug-fix,UI,Mobile,v2.1,Sprint 6,"12/Jan/24 9:00 AM;jane.smith@example.com;Screenshots attached in PROJ-4-screenshots.zip","",2,,PROJ-1
