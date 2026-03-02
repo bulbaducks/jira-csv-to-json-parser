@@ -26,3 +26,5 @@ Thumbs.db
 output/
 *.csv
 !tests/fixtures/*.csv
+*.json
+!tests/fixtures/*.json
