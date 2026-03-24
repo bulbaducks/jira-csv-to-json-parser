@@ -22,6 +22,9 @@ env/
 .DS_Store
 Thumbs.db
 
+# Claude Code
+CLAUDE.md
+
 # Project-specific
 output/
 *.csv
