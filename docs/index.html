@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jira CSV to JSON Converter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f6f8;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 2rem;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      color: #a0e4a0;
+    }
+
+    .privacy-badge::before {
+      content: "\1F512";
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: #fff;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #e8e8ee;
+    }
+
+    .panel-header h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #555;
+    }
+
+    textarea, .output-area {
+      font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 1rem;
+      flex: 1;
+      min-height: 420px;
+    }
+
+    textarea {
+      background: #fafafa;
+    }
+
+    textarea::placeholder {
+      color: #aaa;
+    }
+
+    .output-area {
+      background: #fafafa;
+      overflow: auto;
+      white-space: pre;
+      color: #1a1a2e;
+    }
+
+    .output-area.error {
+      color: #c0392b;
+    }
+
+    .output-area.placeholder-text {
+      color: #aaa;
+      white-space: normal;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 0.9rem;
+    }
+
+    .controls {
+      padding: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.55rem 1.2rem;
+      border: none;
+      border-radius: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-secondary {
+      background: #e8e8ee;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #d4d4de;
+    }
+
+    .btn-small {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+    }
+
+    .option-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: #555;
+    }
+
+    .option-group input[type="checkbox"] {
+      accent-color: #2563eb;
+    }
+
+    .option-group input[type="text"] {
+      border: 1px solid #d4d4de;
+      border-radius: 0.3rem;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.8rem;
+      width: 180px;
+      outline: none;
+    }
+
+    .option-group input[type="text"]:focus {
+      border-color: #2563eb;
+    }
+
+    .stats {
+      font-size: 0.78rem;
+      color: #888;
+      margin-left: auto;
+    }
+
+    .privacy-footer {
+      text-align: center;
+      padding: 2rem 1rem 1.5rem;
+      font-size: 0.8rem;
+      color: #888;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Jira CSV to JSON Converter</h1>
+    <span class="privacy-badge">All processing happens in your browser. No data is sent to any server.</span>
+  </header>
+
+  <main>
+    <div class="controls">
+      <button class="btn btn-primary" id="convertBtn">Convert</button>
+      <button class="btn btn-secondary" id="clearBtn">Clear</button>
+
+      <div class="option-group">
+        <input type="checkbox" id="prettyPrint" checked>
+        <label for="prettyPrint">Pretty print</label>
+      </div>
+
+      <div class="option-group">
+        <input type="checkbox" id="mergeDuplicates" checked>
+        <label for="mergeDuplicates">Merge duplicate columns</label>
+      </div>
+
+      <div class="option-group">
+        <label for="fieldsFilter">Fields:</label>
+        <input type="text" id="fieldsFilter" placeholder="e.g. Summary, Status, Labels">
+      </div>
+
+      <span class="stats" id="stats"></span>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>CSV Input</h2>
+          <button class="btn btn-secondary btn-small" id="pasteBtn">Paste</button>
+        </div>
+        <textarea id="csvInput" placeholder="Paste your Jira CSV export here..." spellcheck="false"></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>JSON Output</h2>
+          <button class="btn btn-secondary btn-small" id="copyBtn">Copy</button>
+        </div>
+        <div class="output-area placeholder-text" id="jsonOutput">JSON output will appear here after conversion.</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="privacy-footer">
+    Your data stays on your device. This tool runs entirely in your browser &mdash; no server, no cookies, no tracking.<br>
+    Source code: <a href="https://github.com/bulbaducks/jira-csv-to-json-parser">GitHub</a>
+  </div>
+
+  <script>
+    // --- CSV Parser (ported from Python parser.py) ---
+
+    const CUSTOM_FIELD_RE = /^Custom field \((.+)\)$/;
+
+    /**
+     * Parse CSV text handling quoted fields, newlines inside quotes, etc.
+     * Returns array of string arrays (rows).
+     */
+    function parseCSVRows(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      let i = 0;
+
+      while (i < text.length) {
+        const ch = text[i];
+
+        if (inQuotes) {
+          if (ch === '"') {
+            if (i + 1 < text.length && text[i + 1] === '"') {
+              // Escaped quote
+              field += '"';
+              i += 2;
+            } else {
+              // End of quoted field
+              inQuotes = false;
+              i++;
+            }
+          } else {
+            field += ch;
+            i++;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+            i++;
+          } else if (ch === ',') {
+            row.push(field);
+            field = '';
+            i++;
+          } else if (ch === '\r') {
+            // Handle \r\n or standalone \r
+            row.push(field);
+            field = '';
+            if (row.some(cell => cell.trim() !== '') || rows.length === 0) {
+              rows.push(row);
+            }
+            row = [];
+            i++;
+            if (i < text.length && text[i] === '\n') i++;
+          } else if (ch === '\n') {
+            row.push(field);
+            field = '';
+            if (row.some(cell => cell.trim() !== '') || rows.length === 0) {
+              rows.push(row);
+            }
+            row = [];
+            i++;
+          } else {
+            field += ch;
+            i++;
+          }
+        }
+      }
+
+      // Handle last field/row
+      if (field || row.length > 0) {
+        row.push(field);
+        if (row.some(cell => cell.trim() !== '')) {
+          rows.push(row);
+        }
+      }
+
+      return rows;
+    }
+
+    /**
+     * Build header index: maps base field name -> list of column indices.
+     * e.g. {"Labels": [11, 12, 13]}
+     */
+    function buildHeaderIndex(headers) {
+      const index = {};
+      headers.forEach((header, i) => {
+        const name = header.trim();
+        if (!index[name]) index[name] = [];
+        index[name].push(i);
+      });
+      return index;
+    }
+
+    /**
+     * Parse a single row into a dict, handling duplicate column merging.
+     */
+    function parseRow(row, rawHeaders, headerIndex, mergeDuplicates) {
+      const issue = {};
+
+      if (mergeDuplicates) {
+        for (const [baseName, colIndices] of Object.entries(headerIndex)) {
+          if (colIndices.length === 1) {
+            const idx = colIndices[0];
+            issue[baseName] = idx < row.length ? row[idx].trim() : '';
+          } else {
+            const values = [];
+            for (const idx of colIndices) {
+              const val = idx < row.length ? row[idx].trim() : '';
+              if (val) values.push(val);
+            }
+            issue[baseName] = values;
+          }
+        }
+      } else {
+        const counts = {};
+        rawHeaders.forEach((header, i) => {
+          const name = header.trim();
+          const count = counts[name] || 0;
+          const key = count > 0 ? `${name}.${count}` : name;
+          counts[name] = count + 1;
+          issue[key] = i < row.length ? row[i].trim() : '';
+        });
+      }
+
+      return issue;
+    }
+
+    /**
+     * Strip "Custom field (...)" wrapper from field names.
+     */
+    function cleanCustomFieldNames(issue) {
+      const cleaned = {};
+      for (const [key, value] of Object.entries(issue)) {
+        const match = key.match(CUSTOM_FIELD_RE);
+        if (match) {
+          const cleanKey = match[1];
+          if (cleanKey in cleaned) {
+            cleaned[key] = value; // keep original if collision
+          } else {
+            cleaned[cleanKey] = value;
+          }
+        } else {
+          cleaned[key] = value;
+        }
+      }
+      return cleaned;
+    }
+
+    /**
+     * Parse a single comment string: "date;author;body"
+     */
+    function parseSingleComment(text) {
+      const parts = text.split(';');
+      if (parts.length >= 3) {
+        return {
+          date: parts[0].trim(),
+          author: parts[1].trim(),
+          body: parts.slice(2).join(';').trim()
+        };
+      }
+      return { body: text };
+    }
+
+    /**
+     * Parse Comment fields from semicolon-delimited strings into structured objects.
+     */
+    function parseComments(issue) {
+      const key = 'Comment';
+      if (!(key in issue)) return issue;
+
+      let rawComments = issue[key];
+      if (typeof rawComments === 'string') {
+        rawComments = rawComments ? [rawComments] : [];
+      }
+
+      issue[key] = rawComments
+        .filter(c => c && c.trim())
+        .map(c => parseSingleComment(c.trim()));
+
+      return issue;
+    }
+
+    /**
+     * Main parse function — port of parse_csv_string().
+     */
+    function parseCSV(text, mergeDuplicates = true) {
+      const trimmed = text.trim();
+      if (!trimmed) return [];
+
+      const rows = parseCSVRows(trimmed);
+      if (rows.length === 0) return [];
+
+      const rawHeaders = rows[0];
+      const headerIndex = buildHeaderIndex(rawHeaders);
+      const issues = [];
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row.some(cell => cell.trim())) continue;
+
+        let issue = parseRow(row, rawHeaders, headerIndex, mergeDuplicates);
+        issue = cleanCustomFieldNames(issue);
+        issue = parseComments(issue);
+        issues.push(issue);
+      }
+
+      return issues;
+    }
+
+    /**
+     * Filter issue to include only specified fields.
+     */
+    function filterFields(issue, fields) {
+      const result = {};
+      for (const key of Object.keys(issue)) {
+        if (fields.includes(key)) {
+          result[key] = issue[key];
+        }
+      }
+      return result;
+    }
+
+    /**
+     * Format issues as JSON string — port of format_issues().
+     */
+    function formatIssues(issues, { fields = null, pretty = false } = {}) {
+      let formatted = issues;
+      if (fields && fields.length > 0) {
+        formatted = issues.map(issue => filterFields(issue, fields));
+      }
+      return JSON.stringify(formatted, null, pretty ? 2 : undefined);
+    }
+
+    // --- UI ---
+
+    const csvInput = document.getElementById('csvInput');
+    const jsonOutput = document.getElementById('jsonOutput');
+    const convertBtn = document.getElementById('convertBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const prettyPrint = document.getElementById('prettyPrint');
+    const mergeDuplicates = document.getElementById('mergeDuplicates');
+    const fieldsFilter = document.getElementById('fieldsFilter');
+    const stats = document.getElementById('stats');
+
+    function setOutput(text, isError = false) {
+      jsonOutput.textContent = text;
+      jsonOutput.className = 'output-area' + (isError ? ' error' : '');
+    }
+
+    function setPlaceholder(text) {
+      jsonOutput.textContent = text;
+      jsonOutput.className = 'output-area placeholder-text';
+    }
+
+    function convert() {
+      const csv = csvInput.value;
+      if (!csv.trim()) {
+        setPlaceholder('JSON output will appear here after conversion.');
+        stats.textContent = '';
+        return;
+      }
+
+      try {
+        const merge = mergeDuplicates.checked;
+        const issues = parseCSV(csv, merge);
+
+        if (issues.length === 0) {
+          setOutput('No issues found in CSV.', true);
+          stats.textContent = '';
+          return;
+        }
+
+        let fields = null;
+        const fieldsValue = fieldsFilter.value.trim();
+        if (fieldsValue) {
+          fields = fieldsValue.split(',').map(f => f.trim()).filter(Boolean);
+        }
+
+        const pretty = prettyPrint.checked;
+        const json = formatIssues(issues, { fields, pretty });
+        setOutput(json);
+        stats.textContent = `${issues.length} issue${issues.length !== 1 ? 's' : ''} converted`;
+      } catch (e) {
+        setOutput('Error parsing CSV: ' + e.message, true);
+        stats.textContent = '';
+      }
+    }
+
+    convertBtn.addEventListener('click', convert);
+
+    clearBtn.addEventListener('click', () => {
+      csvInput.value = '';
+      setPlaceholder('JSON output will appear here after conversion.');
+      stats.textContent = '';
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = jsonOutput.textContent;
+      if (!text || jsonOutput.classList.contains('placeholder-text')) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = orig; }, 1500);
+      } catch {
+        // Fallback
+        const range = document.createRange();
+        range.selectNodeContents(jsonOutput);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        csvInput.value = text;
+      } catch {
+        csvInput.focus();
+      }
+    });
+
+    // Convert on Ctrl/Cmd+Enter
+    csvInput.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        convert();
+      }
+    });
+  </script>
+</body>
+</html>
